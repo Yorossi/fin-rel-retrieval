@@ -1,0 +1,3 @@
+- insert:
+    - id: fin-rel-retrieval
+      name: '@local/fin-rel-retrieval'

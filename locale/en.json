@@ -1,0 +1,4 @@
+{
+  "title": "Financial Relational Retrieval",
+  "description": "Relational-retrieval skill pack v1.2.0: build the network before querying, walk verified edges, stop at broken ones; library-level gaps, identity-check groups, period ingest and version audit included."
+}
