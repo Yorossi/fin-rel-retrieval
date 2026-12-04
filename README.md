@@ -1,140 +1,130 @@
-# 财务关系检索（fin-rel-retrieval）
+# fin-rel-retrieval
 
 [![npm version](https://img.shields.io/npm/v/fin-rel-retrieval.svg)](https://www.npmjs.com/package/fin-rel-retrieval)
 [![license](https://img.shields.io/npm/l/fin-rel-retrieval.svg)](./LICENSE)
-![DSh](https://img.shields.io/badge/DSH-plugin-1f6feb)
-![platforms](https://img.shields.io/badge/platforms-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-lightgrey)
+![platforms](https://img.shields.io/badge/platforms-DSH%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Cursor-lightgrey)
 
-把「关系检索技能包 v1.1.6」转化为一个可安装的插件/技能包：四个 SKILL.md 以 **运行时技能** 的方式注册进
-DSH 的 `ctx.skills`，或由安装器写入 Claude Code / Codex / Cursor 的技能目录，模型按 description 按需加载，
-不需要每次粘贴长指令。
+财务关系检索：**先建关系网，再取数**。给一家公司构建一张带状态的关系网络，每条边有来源、口径与校验方式；检索沿验证过的边走，遇到缺口停下来开数据请求单，而不是编一个答案。
 
-维护者已用真实财务数据完成《使用说明》里的四项验收（断边停不停 / 是否静默外取 / 五槽位完整 / 请求单四要素），未见违例。
+同一个包支持 DeepSeek Harness 插件、Claude Code / OpenAI Codex / Cursor 技能包三种用法。
 
-- 包名：`fin-rel-retrieval`（仓库、npm、DSH 插件三处同名，不再有 `@local/` 开发名）
-- 版本：`1.2.0`（技能包 1.1.6 原文 + 两项规则补充：库级缺口层、恒等校验组；按"第二位=边规则变化"递增）
-- 形态：纯 Host 技能插件，无 Client 面板、无工具授权、无网络访问、无构建步骤
-- 来源：`关系检索技能包_跨平台_v1.1.6.zip`（skills/ 四个 SKILL.md 原文；规则补充直接并入技能正文，未新增"补丁"章节）
+## 它是什么
 
-## 技能清单
+传统的财务分析流程是"查数—念数—编归因"：数字摆出来，再补一段听起来合理的解释。本包把顺序反过来。
 
-| 技能 | 何时被触发 | 职责 |
+第一步不是查，是**建网**：把三表、业务数据、行业与事件信息组织成一张关系网络，边上写明计算式或勾稽式、成立前提、断裂条件、数据来源、校验方式。第二步才是**游走**：问题落在哪个节点，就从那里出发，沿边跨层走，每一步都要能说出新增的裁决力；走不通就停，把缺什么数据说清楚。
+
+因此它交付的是一份可追溯的检索结果：每个结论都能指认它验证的是哪条边，每条边都能回到底稿。
+
+## 它不做什么
+
+- **不构成审计意见或投资建议。** 交付物是数据检索与验证的辅助材料，签字与判断的责任在使用者。
+- **不保证正确，只保证可追溯。** 结论标注置信层级：事实 / 已由边闭合 / 尚待数据裁决。
+- **不补齐不存在的数据。** 数据不足时说明缺什么、影响哪条链，不会用推理搭桥跨过缺口。
+
+## 四个技能
+
+| 技能 | 触发场景 | 职责 |
 |---|---|---|
-| `build-network` | 用户给年报/财报/业务数据、要求"分析这家公司""做业财分析" | 建网第一道工序：八属性边、模式库逐条裁定、缺口预开单、种子文件与种子库索引 |
-| `query-walk` | 针对某公司提问，且网络已存在（或刚建好） | 主入口：装载协议、双重审计、行走规则、五槽位输出契约、桥规则、游走留痕 |
-| `ingest-period` | 用户给新一期年报/季报/快报，或说"更新这家公司的数据" | 分级入库、口径准入、边状态流转、精度升档声明、休眠转换 |
-| `diff-audit` | 用户问"网络发生了什么变化""上次的预判对了没有" | 状态迁移表、预判核销、边交互审计、修正留痕、模式库反馈 |
+| `build-network` | 提供年报、季报、业务数据，或要求分析某公司 | 建网第一道工序：八属性边、模式库逐条裁定、缺口分级预开单、种子文件与种子库索引 |
+| `query-walk` | 针对某公司提问，且网络已存在 | 装载协议、双重审计、游走规则、五槽位交付、桥规则、游走留痕 |
+| `ingest-period` | 提供新一期财报，或要求更新数据 | 数据分级入库、口径准入、边状态流转、库级缺口核销、休眠转换 |
+| `diff-audit` | 询问网络变化、预判是否应验 | 状态迁移表、预判核销、边交互审计、修正留痕、库级缺口对账 |
 
-技能正文以原包为基础，1.2.0 起并入两项规则（库级缺口层、恒等校验组，见"规则变更"一节），其余原文未改写；`docs/跨平台迁移说明.md` 保留原包的迁移说明（含各平台安装方式与回归测试点）。
+建网未完成前不进入分析，这是包内不可协商的门禁；建网完成后自动接棒到查询，交付用户的原始问题。
 
-## 规则变更（相对于原包 v1.1.6）
+## 核心规则
 
-1. **库级缺口层**：缺口分两级——跨公司共有的缺口（无月度分解、无底层凭证）登记在种子库索引的"库级缺口表"，各网只写引用 ID；补齐时索引一处核销，引用它的各网自动解套。
-2. **边密度无配额 + 恒等校验组**：边数按真实风险面长，禁止骨架均质；纯勾稽关系压成一条"恒等校验组"边，默认 14 项校验（表内 7 / 表间 4 / 主表附注 3）写进 `validation_items`，任一项挂则整组 broken 并点名。
+- **网先于数**：任何取数、分析、报告，都必须能指认它对应网络里的哪条边。
+- **断边即停**：遇到 broken 边或数据缺口，停下汇报并转数据请求单（缺口位置 / 请求数据 / 用途 / 不提供的影响四要素），禁止用推理搭桥跨过缺口。
+- **缺口分级**：换一家公司仍然存在的缺口（无月度分解、无底层凭证）登记为**库级缺口**，写在种子库索引，各网只引用 ID；补齐时索引一处核销，引用它的各网自动解套。公司特有的缺口留在该网种子文件。
+- **每步必换层**：连续同比、同科目多年并列不算前进；只有跨层（财务 → 业务 → 事件 → 资本）才产生新信息。
+- **三边约束**：一个结论被三条相互独立的边共同约束时才落地，不足三条保持开放；断边参与三边约束时最多占一席，且必须标注状态。
+- **口径先于结论**：任何比率、跨年比较进入论证前先过口径校验（单位、分母污染、会计政策变更）。
+- **恒等校验组**：纯勾稽关系压成一条边，默认 14 项校验（表内 7 / 表间 4 / 主表附注 3）写进 `validation_items`，任一项挂则整组转 broken 并点名挂的是哪一项、差多少。
+- **边密度无配额**：边数由数据饱和度与真实风险面决定，禁止骨架均质；不存在的科目不建边，在模式库裁定里写"不适用"。
+- **邻域穷尽**：落点节点的每一类出边都要有去向——走过，或明确说明不走及理由；存在"没走也没解释"的出边时禁止交付。
 
-## 目录结构
+## 安装
+
+### DeepSeek Harness
+
+侧栏 **插件** → **添加插件** → 填 `fin-rel-retrieval` → 安装。
+
+离线安装：解压发布包，在同一个对话框里填该目录的绝对路径。
+
+### Claude Code / OpenAI Codex / Cursor
+
+```bash
+npx fin-rel-retrieval                 # 自动探测已安装的平台
+npx fin-rel-retrieval --target claude # 只装 Claude Code
+npx fin-rel-retrieval --list          # 只查看会写到哪，不落盘
+npx fin-rel-retrieval --force         # 覆盖同名技能
+```
+
+默认写入位置：Claude Code `~/.claude/skills/`、Codex `~/.codex/skills/`、Cursor `<当前目录>/.cursor/skills/`；用 `--dir <目录>` 可指定任意路径。
+
+### 手动或其他平台
+
+解压后把 `skills/` 下的四个目录复制到平台的 skills 目录：Claude Code（`~/.claude/skills/` 或项目内 `.claude/skills/`）、Codex（`~/.codex/skills/`）、Cursor（项目内 `.cursor/skills/`）。
+
+不支持技能约定的平台：把四个 `SKILL.md` 全文按 `build-network` → `query-walk` → `ingest-period` → `diff-audit` 顺序粘贴进系统提示词。
+
+## 使用
+
+固定句式：**关系检索 + 范围限定 + 用途声明**。
 
 ```
-fin-rel-retrieval/
-├── index.js              # Host 半：读取 skills/*/SKILL.md 并注册为运行时技能
-├── cordis.patch.yml      # Loader 补丁：插入 fin-rel-retrieval 一行
-├── package.json          # manifest（dsh.bundle.patch / meta / icon / exports）
+关系检索一下供应商议价相关的数据，我要给采购部做汇报
+关系检索一下这家公司的减值与商誉，我要写年审备忘录
+这是三季报，入库，然后看看上次押的预判怎么样了
+```
+
+两种模式自动切换：直接提问时交付完整五槽位结论（核心数据 / 验证印记 / 关系展开 / 意外发现 / 边界声明）；声明了其他用途（写报告、做汇报）时退到幕后只供数，文档格式由使用者决定。
+
+**种子库**：关系网络是跨会话资产。建一个本地文件夹，每次建网或入库后把种子文件与 `索引.json` 存进去，旧版本移入 `archive/`，新会话开始时整包拖入一次即可。装载时会先读索引报家底，再进入工作。
+
+**验收要点**四项：断边停不停、会不会静默外取数据、五槽位是否完整、数据请求单是否四要素齐全。已在真实财报数据上完成上述四项。
+
+## 仓库结构
+
+```
+├── index.js              # DSH Host 半：读取 skills/*/SKILL.md 并注册为运行时技能
+├── bin/install.mjs       # npx 安装器：写入 Claude Code / Codex / Cursor 技能目录
+├── cordis.patch.yml      # DSH Loader 补丁：插入 fin-rel-retrieval 一行
+├── package.json          # 同时是 DSH 插件清单与 npm 包清单
 ├── icon.svg              # 插件管理器卡片图标
 ├── locale/{zh,en}.json   # 卡片标题与描述
-├── skills/               # 四个技能原文（技能正文的唯一来源）
+├── skills/               # 四个技能正文（唯一内容来源）
 │   ├── build-network/SKILL.md
 │   ├── query-walk/SKILL.md
 │   ├── ingest-period/SKILL.md
 │   └── diff-audit/SKILL.md
 ├── docs/
-│   ├── 使用说明.md        # 面向使用者的说明书（安装 / 验收 / 口令 / 种子库 / 脱敏）
-│   └── 跨平台迁移说明.md   # 原技能包的迁移说明
-├── scripts/              # 发布工具（publish-npm.ps1）
-├── LICENSE               # MIT
-└── test/host-smoke.mjs   # 用假 ctx 验证四个技能都按契约注册
+│   ├── 使用说明.md        # 面向使用者：安装、验收、口令、种子库、脱敏
+│   ├── 跨平台迁移说明.md   # 各平台的技能装载方式与回归测试点
+│   └── 发版说明.md        # 维护者发版流程
+├── scripts/              # 打包与发布脚本
+├── test/host-smoke.mjs   # 校验四个技能按契约注册、正文完整
+└── LICENSE               # MIT
 ```
 
-## 安装
+## 文档
 
-在 DSH 里用插件管理器安装本目录（推荐，管理器会完成依赖链接与 bundle 选择）：
+- [使用说明](./docs/使用说明.md)：安装、三分钟验收、口令三件套、种子库、脱敏原则、常见问题
+- [跨平台迁移说明](./docs/跨平台迁移说明.md)：各平台装载方式、换模型后的回归测试点
+- [发版说明](./docs/发版说明.md)：维护者发版流程与常见错误处理
 
-```
-plugin_manager action=install_bundle target="<本目录绝对路径>"
-```
+## 开发
 
-安装后确认：
-
-1. `plugin_manager action=list_plugins`（或 `list_bundles`）中出现 `fin-rel-retrieval`；
-2. 新会话的技能目录里能看到 `build-network` / `query-walk` / `ingest-period` / `diff-audit`；
-3. 让模型解释某个技能（例如"用 query-walk"）能加载出正文。
-
-自检（不装插件也能跑）：
-
-```
-node test/host-smoke.mjs
+```bash
+node test/host-smoke.mjs        # 校验四个技能按契约注册、正文完整
 ```
 
-## 与原始技能包的差异
+版本号约定：第二位是边规则变化，第三位是文档或日志级修订。升级不破坏既有种子文件，格式向后兼容。
 
-只有一处工程化适配，方法论零改动：
+## 许可与反馈
 
-- 原包靠平台自动发现 `skills/` 目录；DSH 里改为在插件 `apply` 时用
-  `ctx.skills.register()` 注册，`resourceBase` 指向各自的技能目录，`path` 指向 SKILL.md，
-  因此技能目录、文件预览和相对资源解析都保持可用。
+MIT，见 [LICENSE](./LICENSE)。
 
-正文里的种子库路径仍然没有写死（原包就是这样）：本地使用时把"网络种子库"文件夹放在任意固定位置，
-在会话里告诉智能体路径即可，不必每次打包上传。
-
-## 换模型后的回归测试点
-
-来自原包迁移说明，换模型（含本机降级/升级）后建议逐条验证：
-
-1. 断边是否即停（不拿推理搭桥跨过 broken 边）；
-2. 是否静默外取数据（改用外部数据前必须先声明并获确认）；
-3. 五槽位是否完整（空槽是否塌缩并说明原因）；
-4. 过程触发游走是否留痕（未交五槽位的供数任务也要记一条轻量日志）。
-
-## 分发：让别人在自己的电脑上用
-
-先说结论：**当前 DSH 没有插件市场，也没有"搜索插件"的入口。** 插件页只有两组——「官方」（随 DSH 安装、
-默认关闭的那些）和「已安装」（本 profile 装过的）。装新插件只有一个入口：**添加插件**对话框，接受
-包名（可带版本）、Git 地址、压缩包、本地绝对路径；它会先问注册表这个 spec 是什么（名称/版本/描述/是否含 bundle），
-确认后才装。所以要"别人装得上",只有两条路：
-
-| 方式 | 对方的动作 | 适合 |
-|---|---|---|
-| 发压缩包 / tarball | 解压后用**添加插件**填本地路径，或在对话里让我装 | 给几个人、内网、离线 |
-| 发布到 npm（公共或私有 registry） | **添加插件**里填包名，装完长期可用 | 想"报个名字就能装"、以后能升级 |
-
-仓库里的 `scripts/publish-npm.ps1` 用来做第二种：
-
-```powershell
-# 只打包（不联网）：产出 dist\fin-rel-retrieval-<版本>.tgz，并打印后续命令
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-npm.ps1 -PackageName fin-rel-retrieval
-
-# 打包并发布（需先 npm login；-Registry 可指向公司私有源）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-npm.ps1 -PackageName fin-rel-retrieval -Publish
-```
-
-脚本只改**发布用的副本**（`dist\publish\`），不动本目录：补 `license` 与 `keywords`、同步
-`cordis.patch.yml` 里的 `name`、写入 LICENSE 署名，然后 `pnpm pack` + `npm publish`。
-
-**包名不带 `dsh-` 前缀**：`fin-rel-retrieval` 一个名字同时覆盖两类用户——DSH 用户按插件装（`添加插件` 填
-`fin-rel-retrieval`），Claude Code / Codex / Cursor 用户按技能包装（`npx fin-rel-retrieval`，由 `bin/install.mjs`
-写进各自的技能目录）。DSH 的插件管理器不要求包名前缀，只认 `dsh.bundle.patch`。
-
-三条注意：
-
-1. **`cordis.patch.yml` 里的 `name` 必须与包名一致**，漏改装上去就是空行；本仓库两者已经对齐。
-2. **升级要卸载重装**：当前 DSH 不支持插件自动更新，换版本 = 卸载 → 装新版 → 重启。
-3. **每次发版都要涨 `version`**，否则 registry 会拒绝覆盖同名同版本。
-
-## 卸载
-
-```
-plugin_manager action=remove_bundle target="fin-rel-retrieval"
-```
-
-## 许可
-
-技能内容沿原包 MIT 许可，保留版权声明即可自由修改再分发。
+问题与建议请提 [Issue](https://github.com/Yorossi/fin-rel-retrieval/issues)。特别欢迎"该停没停""静默外取数据""虚构字段"这类违例反馈，附场景描述即可，无需提供原始数据。
