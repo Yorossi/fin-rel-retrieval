@@ -11,8 +11,7 @@ DSH 的 `ctx.skills`，或由安装器写入 Claude Code / Codex / Cursor 的技
 
 维护者已用真实财务数据完成《使用说明》里的四项验收（断边停不停 / 是否静默外取 / 五槽位完整 / 请求单四要素），未见违例。
 
-- 包名：`@local/fin-rel-retrieval`（本地/开发安装用）
-- 发布包名：`fin-rel-retrieval`（npm 上同一个包同时是 DSH 插件与跨平台技能包，不带 `dsh-` 前缀）
+- 包名：`fin-rel-retrieval`（仓库、npm、DSH 插件三处同名，不再有 `@local/` 开发名）
 - 版本：`1.2.0`（技能包 1.1.6 原文 + 两项规则补充：库级缺口层、恒等校验组；按"第二位=边规则变化"递增）
 - 形态：纯 Host 技能插件，无 Client 面板、无工具授权、无网络访问、无构建步骤
 - 来源：`关系检索技能包_跨平台_v1.1.6.zip`（skills/ 四个 SKILL.md 原文；规则补充直接并入技能正文，未新增"补丁"章节）
@@ -117,8 +116,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-npm.ps1 -Pac
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-npm.ps1 -PackageName fin-rel-retrieval -Publish
 ```
 
-脚本只改**发布用的副本**（`dist\publish\`），不动本目录：把 `@local/...` 换成可发布的包名、去掉
-`private`、同步 `cordis.patch.yml` 里的 `name`、补 `license` 与 `keywords`。
+脚本只改**发布用的副本**（`dist\publish\`），不动本目录：补 `license` 与 `keywords`、同步
+`cordis.patch.yml` 里的 `name`、写入 LICENSE 署名，然后 `pnpm pack` + `npm publish`。
 
 **包名不带 `dsh-` 前缀**：`fin-rel-retrieval` 一个名字同时覆盖两类用户——DSH 用户按插件装（`添加插件` 填
 `fin-rel-retrieval`），Claude Code / Codex / Cursor 用户按技能包装（`npx fin-rel-retrieval`，由 `bin/install.mjs`
@@ -126,18 +125,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-npm.ps1 -Pac
 
 三条注意：
 
-1. **不改包名不能发**：`@local/` 是本地作用域，`private: true` 也会被 npm 拒绝；`cordis.patch.yml` 里的
-   `name` 必须与包名一致，漏改装上去就是空行。
+1. **`cordis.patch.yml` 里的 `name` 必须与包名一致**，漏改装上去就是空行；本仓库两者已经对齐。
 2. **升级要卸载重装**：当前 DSH 不支持插件自动更新，换版本 = 卸载 → 装新版 → 重启。
 3. **每次发版都要涨 `version`**，否则 registry 会拒绝覆盖同名同版本。
 
 ## 卸载
 
 ```
-plugin_manager action=remove_bundle target="@local/fin-rel-retrieval"
+plugin_manager action=remove_bundle target="fin-rel-retrieval"
 ```
-
-（发布到 registry 的版本，target 换成发布时的包名。）
 
 ## 许可
 

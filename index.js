@@ -13,7 +13,7 @@
  * 插件本身不生成内容、不访问网络、不申请任何外部工具授权：
  * 技能正文来自随包发布的 skills/<name>/SKILL.md，资源目录以其所在目录为基准。
  *
- * @module @local/fin-rel-retrieval
+ * @module fin-rel-retrieval
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'

@@ -1,7 +1,6 @@
 {
-  "name": "@local/fin-rel-retrieval",
+  "name": "fin-rel-retrieval",
   "version": "1.2.0",
-  "private": true,
   "type": "module",
   "description": "财务关系检索：先建网再取数，断边即停。DSH 插件 + Claude Code / Codex / Cursor 技能包，同一版本。",
   "repository": {

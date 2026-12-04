@@ -1,12 +1,11 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
 .SYNOPSIS
-  把插件打成"可发布到 npm"的包：改名、去 private、同步 cordis.patch.yml、补 keywords，再 pnpm pack。
+  把包打包并发布到 npm：规范化 manifest、同步 patch 名、补 keywords、写 LICENSE 署名，再 pnpm pack。
 
 .DESCRIPTION
-  当前开发目录里包名是 @local/fin-rel-retrieval，且 private: true，不能发布。
-  本脚本不修改开发目录，而是复制一份到 dist\publish\ 再改写，产出 dist\<name>-<version>.tgz，
-  并打印给对方使用的安装 spec 与发布命令。
+  本目录包名与 npm 发布名一致（fin-rel-retrieval），脚本仍会规范化一份到 dist\publish\ 再打包，
+  产出 dist\<name>-<version>.tgz，不修改开发目录。
 
 .PARAMETER PackageName
   发布用包名。必须是 npm 上可用的名字，例如 dsh-plugin-fin-rel-retrieval 或 @yourscope/dsh-fin-rel-retrieval。
