@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "财务关系检索：先建网再取数，断边即停。DSH 插件 + Claude Code / Codex / Cursor 技能包，同一版本。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yorossi/fin-rel-retrieval.git"
+  },
+  "homepage": "https://github.com/Yorossi/fin-rel-retrieval#readme",
+  "bugs": {
+    "url": "https://github.com/Yorossi/fin-rel-retrieval/issues"
+  },
   "exports": {
     ".": "./index.js",
     "./package.json": "./package.json",
