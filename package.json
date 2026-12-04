@@ -1,6 +1,6 @@
 {
   "name": "fin-rel-retrieval",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "财务关系检索：先建网再取数，断边即停。DSH 插件 + Claude Code / Codex / Cursor 技能包，同一版本。",
   "repository": {
@@ -35,7 +35,7 @@
   "icon": "./icon.svg",
   "meta": {
     "title": "财务关系检索",
-    "description": "关系检索技能包 v1.2.0：先建网再取数，沿验证过的边游走，断边即停；含库级缺口层、恒等校验组、新期入库与版本审计。"
+    "description": "关系检索技能包 v1.2.1：先建网再取数，沿验证过的边游走，断边即停；含库级缺口层、恒等校验组、新期入库与版本审计。"
   },
   "dsh": {
     "bundle": {

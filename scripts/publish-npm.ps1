@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
   把包打包并发布到 npm：规范化 manifest、同步 patch 名、补 keywords、写 LICENSE 署名，再 pnpm pack。
